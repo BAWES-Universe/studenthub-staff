@@ -226,14 +226,14 @@
       <ng-container *ngIf="candidate.candidate_civil_photo_front">
         <h5 class="txt-id">ID Photo Front</h5>
 
-        <img class="image-id" width="342" (error)="onCivilFrontError()" *ngIf="candidate.candidate_civil_photo_front"
-          src="{{ awsService.permanentBucketUrl + 'photos/' + candidate.candidate_civil_photo_front }}" />
+        <img class="image-id" width="342" (error)="civilFrontHidden = true" *ngIf="!civilFrontHidden"
+          [src]="awsService.permanentBucketUrl + civilPhotoUrl(candidate.candidate_civil_photo_front)" />
       </ng-container>
 
-      <ng-container *ngIf="candidate.candidate_civil_photo_front">
+      <ng-container *ngIf="candidate.candidate_civil_photo_back">
         <h5 class="txt-id">ID Photo Back</h5>
-        <img class="image-id" width="342" (error)="onCivilBackError()" *ngIf="candidate.candidate_civil_photo_back"
-          src="{{ awsService.permanentBucketUrl + 'photos/' + candidate.candidate_civil_photo_back }}" />
+        <img class="image-id" width="342" (error)="civilBackHidden = true" *ngIf="!civilBackHidden"
+          [src]="awsService.permanentBucketUrl + civilPhotoUrl(candidate.candidate_civil_photo_back)" />
       </ng-container>
 
     </div><!-- END personal-details -->
