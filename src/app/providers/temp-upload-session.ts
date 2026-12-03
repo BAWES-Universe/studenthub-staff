@@ -115,7 +115,7 @@ export function uploadTemporaryFile(options: TempUploadOptions): Observable<any>
                 return;
             }
 
-            if (!isPresignedPut(body, options.uploadHost)) {
+            if (!isPresignedPut(body, options.uploadHost, options.presignUrl)) {
                 fail(UNAVAILABLE);
                 return;
             }
@@ -173,26 +173,42 @@ export function uploadTemporaryFile(options: TempUploadOptions): Observable<any>
     });
 }
 
-export function isPresignedPut(body: any, uploadHost: string): boolean {
+function isLoopbackHost(hostname: string) {
+    return hostname === '127.0.0.1' || hostname === 'localhost';
+}
+
+export function isPresignedPut(body: any, uploadHost: string, apiEndpoint?: string): boolean {
     if (!body || body.method !== 'PUT' || typeof body.key !== 'string' || body.key === '') {
         return false;
     }
-    if (typeof body.public_url !== 'string' || body.public_url.indexOf('https://') !== 0) {
+    if (typeof body.public_url !== 'string' || typeof body.upload_url !== 'string') {
         return false;
     }
     if (!body.headers || !body.headers['Content-Type'] || !body.headers['x-amz-acl']) {
         return false;
     }
-    if (typeof body.upload_url !== 'string') {
-        return false;
-    }
 
     let uploadUrl: URL;
+    let publishedUrl: URL;
+    let apiUrl: URL | null = null;
     try {
         uploadUrl = new URL(body.upload_url);
+        publishedUrl = new URL(body.public_url);
+        if (apiEndpoint) {
+            apiUrl = new URL(apiEndpoint);
+        }
     } catch (err) {
         return false;
     }
 
-    return uploadUrl.protocol === 'https:' && uploadUrl.hostname === uploadHost;
+    if (apiUrl && isLoopbackHost(apiUrl.hostname)) {
+        return uploadUrl.protocol === 'http:'
+            && publishedUrl.protocol === 'http:'
+            && isLoopbackHost(uploadUrl.hostname)
+            && isLoopbackHost(publishedUrl.hostname);
+    }
+
+    return uploadUrl.protocol === 'https:'
+        && uploadUrl.hostname === uploadHost
+        && body.public_url.indexOf('https://') === 0;
 }

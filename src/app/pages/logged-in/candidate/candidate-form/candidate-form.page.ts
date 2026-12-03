@@ -144,8 +144,14 @@ export class CandidateFormPage implements OnInit {
       // Create
       action = this.candidateService.create(this.model);
     } else {
-      // Update
-      action = this.candidateService.update(this.model);
+      // Civil ID fields that were not edited stay out of the request,
+      // so a newer value saved by the student is not replaced.
+      action = this.candidateService.update(this.model, {
+        id: this.form.controls['civil_id'].dirty,
+        expiry: this.form.controls['expiry_date'].dirty,
+        front: this.form.controls['civilfront'].dirty,
+        back: this.form.controls['civilback'].dirty,
+      });
     }
 
     action.subscribe(async jsonResponse => {

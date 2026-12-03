@@ -6,6 +6,7 @@ import {CameraService} from '../../providers/camera.service';
 import {AwsService} from '../../providers/aws.service';
 import { resolvedStoredImageUrl } from '../../providers/stored-image-url';
 import {BACKEND_IMAGE_EXTENSIONS, acceptAttribute, uploadAlertMessage} from '../../providers/upload-formats';
+import {civilIdPreviewUrl} from '../../providers/civil-id-photo';
 
 @Component({
   selector: 'app-image-upload',
@@ -60,6 +61,8 @@ export class ImageUploadComponent implements ControlValueAccessor, OnInit, OnDes
   private pendingLicenceFile: Blob | null = null;
   private previewFailedSrc = '';
   private uploadGeneration = 0;
+  private pendingCivilKey = '';
+  private pendingCivilUrl = '';
   private activeAbort: (() => void) | null = null;
   private uploadSub: Subscription | null = null;
 
@@ -95,6 +98,15 @@ export class ImageUploadComponent implements ControlValueAccessor, OnInit, OnDes
         return this.previewUrl;
       }
       return '';
+    }
+
+    if (this.prefix === 'civilfront' || this.prefix === 'civilback') {
+      return civilIdPreviewUrl({
+        value: this._value,
+        pendingKey: this.pendingCivilKey,
+        pendingPublicUrl: this.pendingCivilUrl,
+        permanentBase: this._awsService.permanentBucketUrl,
+      });
     }
 
     if (this.uploadedTempName && this._value === this.uploadedTempName) {
@@ -287,7 +299,12 @@ export class ImageUploadComponent implements ControlValueAccessor, OnInit, OnDes
       // If Multipart upload (big file), Key with capital "K"
       if (progress.key || progress.Key){
         this.newUpload.name = progress.key ? progress.key : progress.Key;
-        this.newUpload.link = this._bucketUrlTemporary + this.newUpload.name;
+        if (this.isCivilPhoto() && progress.Location) {
+          this.pendingCivilKey = this.newUpload.name;
+          this.pendingCivilUrl = progress.Location;
+        } else {
+          this.newUpload.link = this._bucketUrlTemporary + this.newUpload.name;
+        }
       }
     }, async (err) => {
       if (generation !== this.uploadGeneration) {
@@ -312,8 +329,10 @@ export class ImageUploadComponent implements ControlValueAccessor, OnInit, OnDes
       this.newUpload.status = 'complete';
       // Hide File Upload Indicator based on which file is being uploaded
       this.isUploading = false;
-      // Switch to temporary bucket url
-      this.bucketUrl = this._bucketUrlTemporary;
+      // A Civil ID preview uses the upload's own public address until Save.
+      if (!this.isCivilPhoto()) {
+        this.bucketUrl = this._bucketUrlTemporary;
+      }
       this.commitPendingLicence();
       this.uploadedTempName = this.newUpload.name;
       this.previewFailedSrc = '';
@@ -347,9 +366,19 @@ export class ImageUploadComponent implements ControlValueAccessor, OnInit, OnDes
    * @param {*} obj
    */
   writeValue(obj: any) {
+    if (obj && obj === this.pendingCivilKey) {
+      this._value = obj;
+      return;
+    }
+    this.pendingCivilKey = '';
+    this.pendingCivilUrl = '';
     if (obj) {
       this.value = obj;
     }
+  }
+
+  private isCivilPhoto() {
+    return this.prefix === 'civilfront' || this.prefix === 'civilback';
   }
 
   /**

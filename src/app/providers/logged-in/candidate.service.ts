@@ -188,9 +188,10 @@ export class CandidateService {
    * @param {Candidate} model
    * @returns {Observable<any>}
    */
-  update(model: Candidate): Observable<any> {
+  update(model: Candidate, civilFields?: { id: boolean; expiry: boolean; front: boolean; back: boolean }): Observable<any> {
     const url = `${this._candidateEndpoint}/${model.candidate_id}`;
-    const params = {
+    const includeCivil = civilFields || { id: true, expiry: true, front: true, back: true };
+    const params: any = {
       candidate_id: model.candidate_id,
       store_id: model.store_id,
       university_id: model.university_id,
@@ -204,10 +205,6 @@ export class CandidateService {
       email: model.candidate_email,
       phone: model.candidate_phone,
       birth_date: model.candidate_birth_date,
-      civil_id: model.candidate_civil_id,
-      expiry_date: model.candidate_civil_expiry_date,
-      photo_front: model.candidate_civil_photo_front,
-      photo_back: model.candidate_civil_photo_back,
       //hourly_rate: model.candidate_hourly_rate,
       candidate_status: model.candidate_status,
       candidate_objective: model.candidate_objective,
@@ -223,6 +220,19 @@ export class CandidateService {
       mom_kuwait: model.candidate_mom_kuwaiti,
       preferred_time: model.candidate_preferred_time
     };
+
+    if (includeCivil.id) {
+      params.civil_id = model.candidate_civil_id;
+    }
+    if (includeCivil.expiry) {
+      params.expiry_date = model.candidate_civil_expiry_date;
+    }
+    if (includeCivil.front) {
+      params.photo_front = model.candidate_civil_photo_front;
+    }
+    if (includeCivil.back) {
+      params.photo_back = model.candidate_civil_photo_back;
+    }
 
     return this._authhttp.patch(url, params);
   }

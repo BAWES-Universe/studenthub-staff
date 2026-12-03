@@ -325,6 +325,41 @@ check('a missing token makes no request', () => {
     assert(error !== null && error.message === 'Temporary upload is unavailable.', 'missing token error changed');
 });
 
+check('a local Staff API accepts the isolated loopback upload and rejects the public bucket', () => {
+    const harness = createHarness();
+    harness.options.presignUrl = 'http://127.0.0.1:25080/v1/temp-upload/url';
+    let error: Error | null = null;
+    uploadTemporaryFile(harness.options).subscribe(() => undefined, (err) => { error = err; });
+    const local = presignBody();
+    local.upload_url = 'http://127.0.0.1:22180/photo-1.png';
+    local.public_url = 'http://127.0.0.1:22180/photo-1.png';
+    local.bucket = 'local-civil';
+    harness.resolve(local);
+    assert(harness.xhrs.length === 1, 'local PUT was not opened');
+    assert(harness.xhrs[0].url === 'http://127.0.0.1:22180/photo-1.png', 'local PUT URL changed');
+    assert(error === null, 'local upload was rejected');
+
+    const remote = createHarness();
+    remote.options.presignUrl = 'http://127.0.0.1:25080/v1/temp-upload/url';
+    let remoteError: Error | null = null;
+    uploadTemporaryFile(remote.options).subscribe(() => undefined, (err) => { remoteError = err; });
+    remote.resolve(presignBody());
+    assert(remote.xhrs.length === 0, 'local API was allowed to PUT to the public bucket');
+    assert(remoteError !== null && remoteError.message === 'Temporary upload is unavailable.', 'public target was accepted');
+});
+
+check('a production Staff API rejects a loopback upload target', () => {
+    const harness = createHarness();
+    let error: Error | null = null;
+    uploadTemporaryFile(harness.options).subscribe(() => undefined, (err) => { error = err; });
+    const body = presignBody();
+    body.upload_url = 'http://127.0.0.1:22180/photo-1.png';
+    body.public_url = 'http://127.0.0.1:22180/photo-1.png';
+    harness.resolve(body);
+    assert(harness.xhrs.length === 0, 'production API opened a loopback PUT');
+    assert(error !== null && error.message === 'Temporary upload is unavailable.', 'loopback target was accepted');
+});
+
 check('Staff source no longer loads browser AWS credentials', () => {
     const root = process.env.STAFF_ROOT || '';
     assert(root !== '', 'STAFF_ROOT was not set');

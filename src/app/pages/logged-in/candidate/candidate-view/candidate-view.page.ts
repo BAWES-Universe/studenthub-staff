@@ -27,6 +27,7 @@ import { Story } from 'src/app/models/request';
 import { StoreService } from 'src/app/providers/logged-in/store.service';
 import { CandidateService } from 'src/app/providers/logged-in/candidate.service';
 import { AwsService } from '../../../../providers/aws.service';
+import { civilIdPhotoPath } from '../../../../providers/civil-id-photo';
 import { resolvedStoredImageUrl } from '../../../../providers/stored-image-url';
 import { EventService } from '../../../../providers/event.service';
 import { NoteService } from '../../../../providers/logged-in/note.service';
@@ -104,6 +105,8 @@ export class CandidateViewPage implements OnInit {
   public unassinging = false;
   public exportingCV = false;
   public loading = false;
+  public civilFrontHidden = false;
+  public civilBackHidden = false;
   public approving = false;
   public unapproving = false;
   public downloading = false;
@@ -652,6 +655,8 @@ export class CandidateViewPage implements OnInit {
     this.candidateService.detail(this.candidate_id, query).subscribe(response => {
 
       this.loading = false;
+      this.civilFrontHidden = false;
+      this.civilBackHidden = false;
       this.candidate = response;
 
       if (this.candidate && this.candidate.pendingField && this.candidate.pendingField.length > 0) {
@@ -1593,12 +1598,16 @@ export class CandidateViewPage implements OnInit {
     });
   }
 
+  civilPhotoUrl(value: string | null | undefined) {
+    return civilIdPhotoPath(value);
+  }
+
   onCivilBackError() {
-    this.candidate.candidate_civil_photo_back = null;
+    this.civilBackHidden = true;
   }
 
   onCivilFrontError() {
-    this.candidate.candidate_civil_photo_front = null;
+    this.civilFrontHidden = true;
   }
 
   /**
