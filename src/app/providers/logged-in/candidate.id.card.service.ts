@@ -35,13 +35,15 @@ export class CandidateIdCardService {
   }
 
   /**
-   * generate candidate id zip
-   * @returns {Observable<any>}
+   * Generate candidate id cards (creates a candidate id request)
+   * @returns {Observable<any>} JSON response with operation, cir_uuid and message
    */
   generate(candidates: any): Observable<any> {
     const url = this._candidateEndpoint + '/generate';
-    const filename = `id-cards-${Date.now()}.zip`;
-    return this._authhttp.generateCards(url, { candidates }, filename);
+    const params = {
+      "candidates": candidates
+    };
+    return this._authhttp.post(url, params);
   }
 
   /**
