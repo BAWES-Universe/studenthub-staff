@@ -50,4 +50,29 @@ describe('PermissionService', () => {
     expect(req.request.method).toBe('GET');
     req.flush(mockPermissions);
   });
+
+  describe('hasPermission with company-specific permissions', () => {
+    beforeEach(() => {
+      (service as any)._permissionList = [
+        { section_name: 'Company', is_company_specific_permission: 1, companies: [534] }
+      ];
+      (service as any)._flattenedPermissions = { 'Company_company-stats': true };
+    });
+
+    it('does not throw when context is omitted', () => {
+      spyOn(console, 'warn');
+      expect(() => service.hasPermission('company-stats', 'Company')).not.toThrow();
+      expect(service.hasPermission('company-stats', 'Company')).toBeTrue();
+      expect(console.warn).toHaveBeenCalled();
+    });
+
+    it('returns the flattened permission for a listed company', () => {
+      expect(service.hasPermission('company-stats', 'Company', { companyId: 534 })).toBeTrue();
+    });
+
+    it('returns true for a company not in the list', () => {
+      (service as any)._flattenedPermissions = {};
+      expect(service.hasPermission('company-stats', 'Company', { companyId: 1 })).toBeTrue();
+    });
+  });
 });
