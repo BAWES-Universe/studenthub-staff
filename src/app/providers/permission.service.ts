@@ -33,6 +33,11 @@ export class PermissionService {
     const permissionKey = `${section}_${action}`;
     
     if (permission && permission.is_company_specific_permission === 1) {
+      if (context?.companyId === undefined || context?.companyId === null) {
+        console.warn(`hasPermission called without companyId for company-specific permission "${permissionKey}"`);
+        return this._flattenedPermissions[permissionKey] ?? false;
+      }
+
       // If it's a company-specific permission, check company
       const _check = permission.companies?.includes(Number(context.companyId)) ?? false;
       
